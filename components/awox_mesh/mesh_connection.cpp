@@ -62,7 +62,8 @@ void MeshConnection::connect_to(FoundDevice *found_device) {
 }
 
 void MeshConnection::set_address(uint64_t address) {
-  if (this->found_device) {
+  // BLEClientBase::parse_device() sets the same address again while connecting, keep the device then
+  if (this->found_device != nullptr && this->found_device->device.address_uint64() != address) {
     this->found_device->connected = false;
     this->found_device = nullptr;
   }
