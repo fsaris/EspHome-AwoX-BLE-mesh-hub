@@ -240,7 +240,7 @@ void MeshConnection::setup_connection() {
 
   unsigned char key[8];
   esp_fill_random(key, 8);
-  this->random_key = std::string((char *) key).substr(0, 8);
+  this->random_key = std::string((char *) key, 8);
   std::string enc_data = this->key_encrypt(this->random_key);
   std::string packet = '\x0c' + this->random_key + enc_data.substr(0, 8);
   this->pair_char->write_value((uint8_t *) packet.data(), packet.size());
