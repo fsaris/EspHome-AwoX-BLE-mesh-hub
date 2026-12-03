@@ -113,11 +113,11 @@ void MeshConnection::loop() {
     this->write_command(item.command, item.data, item.dest, false);
 
     if (!this->command_queue.empty()) {
-      ESP_LOGI(TAG, "still %d queued commands", this->command_queue.size());
+      ESP_LOGD(TAG, "still %d queued commands", this->command_queue.size());
     }
   } else if (!this->command_queue.empty()) {
     QueuedCommand item = this->command_queue.front();
-    ESP_LOGI(TAG, "%d queued commands (debounce timer: %d, next command %02X, for dest: %u)",
+    ESP_LOGV(TAG, "%d queued commands (debounce timer: %d, next command %02X, for dest: %u)",
              this->command_queue.size(),
              (int) (esphome::millis() - this->last_send_command - this->command_debounce_time), item.command,
              (int) item.dest);
