@@ -3,7 +3,6 @@
 #include <cstdio>
 #include <algorithm>
 #include <math.h>
-#include <regex>
 #include "awox_mesh.h"
 
 #include "esphome/core/log.h"

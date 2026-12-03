@@ -487,7 +487,7 @@ void MeshConnection::handle_packet(std::string &packet) {
     }
 
     for (int i = 10; i < 20; i++) {
-      if (packet[i] == 0xFF) {
+      if (static_cast<unsigned char>(packet[i]) == 0xFF) {
         break;
       }
       ESP_LOGD(TAG, "Group report, dev [%u] %d", mesh_id, packet[i]);
