@@ -369,6 +369,7 @@ Do this **before** you remove anything. In Home Assistant, go to **Developer too
 <details>
   <summary>Template</summary>
 
+<!-- {% raw %} -->
 ```jinja
 {#- Builds the awox_mesh devices/groups config from the old MQTT devices in Home Assistant -#}
 {%- set ns = namespace(devices=[], groups=[], areas={}) %}
@@ -440,6 +441,7 @@ awox_mesh:
   devices:{{ entries(ns.devices, 'mesh_id') }}
   groups:{{ entries(ns.groups, 'group_id') }}
 ```
+<!-- {% endraw %} -->
 </details>
 
 Check the result:
@@ -469,6 +471,7 @@ Only run it **after** the hub runs the new version, otherwise the old version se
 <details>
   <summary>Script</summary>
 
+<!-- {% raw %} -->
 ```yaml
 alias: Remove old AwoX MQTT messages
 description: >-
@@ -552,6 +555,7 @@ sequence:
                 retain: true
 mode: single
 ```
+<!-- {% endraw %} -->
 </details>
 
 When you then add the hub to Home Assistant, the new entities normally get the same entity ids as the old ones (the name of the device), so automations and dashboards keep working. If an entity got `_2` at the end of its id, the old entity still existed. Remove the old device from the MQTT integration, and rename the entity id in Home Assistant.
