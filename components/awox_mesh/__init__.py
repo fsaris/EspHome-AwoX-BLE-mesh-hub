@@ -1,3 +1,6 @@
+from pathlib import Path
+import subprocess
+
 import esphome.codegen as cg
 from esphome.components import (
     esp32_ble_client,
@@ -342,9 +345,34 @@ async def _register_entity(var: cg.MockObj, dest: int, entry: ConfigType) -> Non
     cg.add(var.register_entity(entity))
 
 
+def _git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args],
+        cwd=Path(__file__).parent,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=5,
+    ).stdout.strip()
+
+
+def _component_version() -> str:
+    """Return the git version this component is built from, such as
+    "2026.11.0-7-gad34679-dirty (main)", or "unknown" outside a git checkout."""
+    try:
+        version = _git("describe", "--tags", "--always", "--dirty")
+        branch = _git("rev-parse", "--abbrev-ref", "HEAD")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    if branch and branch != "HEAD":
+        return f"{version} ({branch})"
+    return version
+
+
 async def to_code(config: ConfigType) -> None:
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+    cg.add(var.set_version(_component_version()))
 
     await esp32_ble_tracker.register_ble_device(var, config)
 

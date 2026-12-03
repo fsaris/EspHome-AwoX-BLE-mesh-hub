@@ -122,8 +122,8 @@ void AwoxMesh::setup() {
 }
 
 void AwoxMesh::dump_config() {
-  ESP_LOGCONFIG(TAG, "AwoX mesh:\n  Mesh name: %s\n  Configured devices and groups: %u", this->mesh_name.c_str(),
-                (unsigned) this->entities_.size());
+  ESP_LOGCONFIG(TAG, "AwoX mesh:\n  Version: %s\n  Mesh name: %s\n  Configured devices and groups: %u", this->version_,
+                this->mesh_name.c_str(), (unsigned) this->entities_.size());
   for (Device *device : this->mesh_devices_) {
     if (device->identified && device->entity == nullptr)
       this->log_unconfigured_device(device);
