@@ -102,7 +102,7 @@ void MeshConnection::loop() {
   esp32_ble_client::BLEClientBase::loop();
 
   if (this->connected() && !this->command_queue.empty() &&
-      this->last_send_command < esphome::millis() - this->command_debounce_time) {
+      esphome::millis() - this->last_send_command > this->command_debounce_time) {
     ESP_LOGV(TAG, "Send command, time since last command: %d", (int) (esphome::millis() - this->last_send_command));
     this->last_send_command = esphome::millis();
     QueuedCommand item = this->command_queue.front();
