@@ -198,7 +198,7 @@ void AwoxMesh::loop() {
     }
   }
 
-  if (now - this->last_found_device_cleanup < 20000) {
+  if (now - this->last_found_device_cleanup >= 20000) {
     this->set_rssi_for_devices_that_are_not_available();
   }
 }
