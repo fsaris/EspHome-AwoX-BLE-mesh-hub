@@ -294,7 +294,7 @@ FoundDevice *AwoxMesh::next_to_connect() {
     if (!found_device->connected && found_device->rssi >= this->minimum_rssi) {
       // A second connection to the same device would re-pair it and break the first connection's session key
       if (this->is_address_in_use(found_device->device.address_uint64())) {
-        ESP_LOGW(TAG, "Device %s is not marked connected but a connection uses it, skipped",
+        ESP_LOGD(TAG, "Device %s is already used by a connection, skipped",
                  found_device->device.address_str_to(addr_buf));
         continue;
       }
