@@ -62,6 +62,7 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
   FoundDevice *add_to_found_devices(const esp32_ble_tracker::ESPBTDevice &device);
 
   FoundDevice *next_to_connect();
+  bool is_address_in_use(uint64_t address) const;
 
   void sort_devices();
 
@@ -94,6 +95,7 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
   void publish_next_unconfigured();
 
  public:
+  void set_version(const char *version) { this->version_ = version; }
   void set_mesh_name(const std::string &mesh_name) {
     ESP_LOGD("awox.mesh", "name: %s", mesh_name.c_str());
     this->mesh_name = mesh_name;
@@ -167,6 +169,7 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
   void set_sequence_color_duration(int dest, int duration);
 
  protected:
+  const char *version_{"unknown"};
   std::vector<MeshConnection *> connections_{};
   std::vector<FoundDevice *> found_devices_{};
   std::vector<Device *> mesh_devices_{};
