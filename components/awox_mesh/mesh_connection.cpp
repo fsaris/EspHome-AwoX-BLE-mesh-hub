@@ -161,6 +161,13 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
                  string_as_hex_string(std::string((char *) param->notify.value, param->notify.value_len)).c_str());
         break;
       }
+      // decrypt_packet() and handle_packet() read up to byte 19 of a mesh packet
+      // The keystream is 16 bytes, a mesh packet is 20
+      if (param->notify.value_len < 20 || param->notify.value_len > 23) {
+        ESP_LOGW(TAG, "[%u] [%s] Mesh notification of %u bytes, ignored", this->connection_index_,
+                 this->address_str_, param->notify.value_len);
+        break;
+      }
       std::string notification = std::string((char *) param->notify.value, param->notify.value_len);
       std::string packet = this->decrypt_packet(notification);
       ESP_LOGV(TAG, "Notification received: %s", string_as_hex_string(packet).c_str());
