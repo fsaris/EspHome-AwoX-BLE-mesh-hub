@@ -240,6 +240,14 @@ void AwoxMesh::sort_devices() {
                    [](FoundDevice *a, FoundDevice *b) { return a->rssi > b->rssi; });
 }
 
+bool AwoxMesh::is_address_in_use(uint64_t address) const {
+  for (auto *connection : this->connections_) {
+    if (connection->get_address() == address)
+      return true;
+  }
+  return false;
+}
+
 FoundDevice *AwoxMesh::next_to_connect() {
   char addr_buf[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
   for (auto *found_device : this->found_devices_) {
@@ -284,6 +292,12 @@ FoundDevice *AwoxMesh::next_to_connect() {
 
   for (auto *found_device : this->found_devices_) {
     if (!found_device->connected && found_device->rssi >= this->minimum_rssi) {
+      // A second connection to the same device would re-pair it and break the first connection's session key
+      if (this->is_address_in_use(found_device->device.address_uint64())) {
+        ESP_LOGW(TAG, "Device %s is not marked connected but a connection uses it, skipped",
+                 found_device->device.address_str_to(addr_buf));
+        continue;
+      }
       // unknown mesh_id then the device is definitly not in reach of our current connection
       if (found_device->mesh_id == 0) {
         ESP_LOGD(TAG, "Try to connecty to device %s no mesh id known yet",

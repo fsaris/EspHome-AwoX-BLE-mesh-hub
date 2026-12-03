@@ -62,6 +62,7 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
   FoundDevice *add_to_found_devices(const esp32_ble_tracker::ESPBTDevice &device);
 
   FoundDevice *next_to_connect();
+  bool is_address_in_use(uint64_t address) const;
 
   void sort_devices();
 
