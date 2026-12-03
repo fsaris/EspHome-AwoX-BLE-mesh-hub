@@ -19,7 +19,7 @@ class Group : public MeshDestination {
   std::vector<Device *> devices_{};
 
  public:
-  int group_id;
+  int group_id{0};
 
   uint32_t last_online = 0;
 
