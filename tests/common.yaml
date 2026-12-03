@@ -47,9 +47,13 @@ awox_mesh:
     - mesh_id: 2
       name: Lamp plug
       type: PLUG
+      online:
+        filters:
+          - delayed_off: 30s
     - mesh_id: 3
       name: Kitchen spot
       type: RGB
+      online: {}
       icon: mdi:wall-sconce-flat
     - mesh_id: 4
       name: Hallway

@@ -107,6 +107,10 @@ bool AwoxMesh::parse_device(const esp32_ble_tracker::ESPBTDevice &device) {
 void AwoxMesh::setup() {
   Component::setup();
 
+  // A device without power since boot never reports, so it starts as offline
+  for (MeshEntity *entity : this->entities_)
+    entity->publish_online(false);
+
   this->set_interval("publish_connection", 5000, [this]() {
     this->publish_connected();
     this->publish_next_unconfigured();
@@ -479,6 +483,8 @@ void AwoxMesh::request_status_from_other_connections(const MeshConnection *exclu
 
 void AwoxMesh::on_availability_changed(Device *device) {
   ESP_LOGI(TAG, "Device %d is %s", device->mesh_id, device->online ? "online" : "offline");
+  if (device->entity != nullptr)
+    device->entity->publish_online(device->online);
 }
 
 void AwoxMesh::bind_entity(MeshDestination *destination) {

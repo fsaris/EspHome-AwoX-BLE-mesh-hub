@@ -218,9 +218,26 @@ The mesh devices to make available in Home Assistant. Each entry becomes a devic
 The hub creates an ESPHome [sub-device](https://esphome.io/components/esphome/#sub-devices) with id `awox_mesh_<mesh_id>` for each entry, so do not use these ids yourself.
 
 
+##### `online` _(binary sensor - OPTIONAL, devices only)_
+
+On while the mesh reports the device as reachable, for example off when it has no power. It is also off while the hub
+itself has no connection to the mesh, for example after a restart or when its Bluetooth connection drops.
+
+Takes all options of an [ESPHome binary sensor](https://esphome.io/components/binary_sensor/); use `online: {}` for the
+defaults. A `delayed_off` filter hides short drop outs; with it the state is unknown after a restart until the device is reported, at most for that time.
+
+```yaml
+    - mesh_id: 12345
+      name: Kitchen spot
+      type: RGB
+      online:
+        filters:
+          - delayed_off: 30s
+```
+
 #### `groups` _(list - OPTIONAL)_
 
-The mesh groups to make available in Home Assistant. Same options as [`devices`](#devices-list-optional), with `group_id` (0 to 255) instead of `mesh_id`. Group 0 contains all lights of the mesh. The default `icon` of a group is `mdi:lightbulb-group`.
+The mesh groups to make available in Home Assistant. Same options as [`devices`](#devices-list-optional) except `online`, with `group_id` (0 to 255) instead of `mesh_id`. Group 0 contains all lights of the mesh. The default `icon` of a group is `mdi:lightbulb-group`.
 
 ###### _Example:_
 ```yaml
