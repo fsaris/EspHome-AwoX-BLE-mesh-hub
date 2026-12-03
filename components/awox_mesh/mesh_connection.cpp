@@ -183,17 +183,17 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
         break;
       }
       if (param->read.handle == this->pair_char->handle) {
-        if (param->read.value[0] == 0xd) {
+        // A successful response is 0x0d followed by the device's 8 byte random key
+        if (param->read.value_len >= 9 && param->read.value[0] == 0xd) {
           ESP_LOGI(TAG, "Response OK, let's go");
-          this->generate_session_key(this->random_key,
-                                     std::string((char *) param->read.value, param->read.value_len).substr(1, 9));
+          this->generate_session_key(this->random_key, std::string((char *) param->read.value + 1, 8));
 
           ESP_LOGD(TAG, "[%u] [%s] session key generated", this->get_conn_id(), this->address_str_);
 
           this->request_status();
 
           break;
-        } else if (param->read.value[0] == 0xe) {
+        } else if (param->read.value_len >= 1 && param->read.value[0] == 0xe) {
           ESP_LOGE(TAG, "Device authentication error: known mesh credentials are not excepted by the device. Did you "
                         "re-pair them to your Awox app with a different account?");
         } else {
@@ -340,6 +340,7 @@ std::string MeshConnection::encrypt_packet(std::string &packet) const {
   return packet;
 }
 
+// The caller makes sure the packet is 20 to 23 bytes: the keystream covers bytes 7 to 22
 std::string MeshConnection::decrypt_packet(std::string &packet) const {
   std::string iv = '\0' + this->reverse_address.substr(0, 3) + packet.substr(0, 5);
   iv.append(7, 0);
