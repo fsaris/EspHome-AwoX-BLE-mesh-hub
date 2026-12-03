@@ -268,6 +268,20 @@ In some situations the device that the hub connects to isn't able to reach the n
 ###### _Default value: 2_
 
 
+#### `command_max_age` _(time - OPTIONAL)_
+
+A command that could not be sent within this time, for example because the connection was lost, is discarded instead of delivered late. From `1s` to `10min`.
+
+###### _Default value: `20s`_
+
+
+#### `pairing_timeout` _(time - OPTIONAL)_
+
+A connection whose pairing does not answer within this time is disconnected. From `1s` to `10min`.
+
+###### _Default value: `10s`_
+
+
 #### `min_rssi` _(number - OPTIONAL)_
 
 The device will scan for available BLE devices and will use this value to filter discovered devices by the RSSI value.

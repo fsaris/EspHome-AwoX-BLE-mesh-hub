@@ -69,6 +69,7 @@ void MeshConnection::set_address(uint64_t address) {
   }
 
   if (address == 0) {
+    this->mesh_paired_ = false;
     this->disconnect_callback();
 
     // Mark each linked mesh device as offline
@@ -103,7 +104,22 @@ void MeshConnection::set_address(uint64_t address) {
 void MeshConnection::loop() {
   esp32_ble_client::BLEClientBase::loop();
 
-  if (this->connected() && !this->command_queue.empty() &&
+  this->expire_commands();
+
+  // A link whose pairing never answers would hold the slot and never send anything
+  if (!this->mesh_paired_ && this->state() == esp32_ble_tracker::ClientState::ESTABLISHED) {
+    if (this->unpaired_since_ == 0) {
+      this->unpaired_since_ = esphome::millis();
+    } else if (esphome::millis() - this->unpaired_since_ > this->pairing_timeout_) {
+      ESP_LOGW(TAG, "[%u] [%s] Not paired in time, disconnecting", this->connection_index_, this->address_str_);
+      this->unpaired_since_ = 0;
+      this->disconnect();
+    }
+  } else {
+    this->unpaired_since_ = 0;
+  }
+
+  if (this->connected() && this->mesh_paired_ && !this->command_queue.empty() &&
       esphome::millis() - this->last_send_command > this->command_debounce_time) {
     ESP_LOGV(TAG, "Send command, time since last command: %d", (int) (esphome::millis() - this->last_send_command));
     this->last_send_command = esphome::millis();
@@ -114,11 +130,11 @@ void MeshConnection::loop() {
     this->write_command(item.command, item.data, item.dest, false);
 
     if (!this->command_queue.empty()) {
-      ESP_LOGD(TAG, "still %d queued commands", this->command_queue.size());
+      ESP_LOGI(TAG, "still %d queued commands", this->command_queue.size());
     }
   } else if (!this->command_queue.empty()) {
     QueuedCommand item = this->command_queue.front();
-    ESP_LOGV(TAG, "%d queued commands (debounce timer: %d, next command %02X, for dest: %u)",
+    ESP_LOGI(TAG, "%d queued commands (debounce timer: %d, next command %02X, for dest: %u)",
              this->command_queue.size(),
              (int) (esphome::millis() - this->last_send_command - this->command_debounce_time), item.command,
              (int) item.dest);
@@ -182,6 +198,9 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
         break;
       if (param->read.status != ESP_GATT_OK) {
         ESP_LOGW(TAG, "Error reading char at handle %d, status=%d", param->read.handle, param->read.status);
+        // Without the pairing answer the link is useless
+        if (this->connected() && this->pair_char != nullptr && param->read.handle == this->pair_char->handle)
+          this->disconnect();
         break;
       }
       if (param->read.handle == this->pair_char->handle) {
@@ -189,6 +208,8 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
         if (param->read.value_len >= 9 && param->read.value[0] == 0xd) {
           ESP_LOGI(TAG, "Response OK, let's go");
           this->generate_session_key(this->random_key, std::string((char *) param->read.value + 1, 8));
+          // Packets can only be encrypted from here on
+          this->mesh_paired_ = true;
 
           ESP_LOGD(TAG, "[%u] [%s] session key generated", this->get_conn_id(), this->address_str_);
 
@@ -218,6 +239,9 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
 }
 
 void MeshConnection::setup_connection() {
+  // A new link has no session key yet, whatever the previous one had
+  this->mesh_paired_ = false;
+  this->unpaired_since_ = 0;
   this->notification_char = this->get_characteristic(esp32_ble_tracker::ESPBTUUID::from_raw(uuid_info_service),
                                                      esp32_ble_tracker::ESPBTUUID::from_raw(uuid_notification_char));
   this->command_char = this->get_characteristic(esp32_ble_tracker::ESPBTUUID::from_raw(uuid_info_service),
@@ -610,11 +634,27 @@ Packet counter runs between 1 and 0xffff.
   return enc_packet;
 }
 
+// Queued commands survive a reconnect, so they expire to not arrive late. An idle slot does not run loop(),
+// hence this is called when queueing as well, which keeps the queue bounded.
+void MeshConnection::expire_commands() {
+  unsigned expired = 0;
+  while (!this->command_queue.empty() &&
+         esphome::millis() - this->command_queue.front().queued_at > this->command_max_age_) {
+    this->command_queue.pop_front();
+    expired++;
+  }
+  if (expired > 0) {
+    ESP_LOGW(TAG, "[%u] Discarding %u expired commands", this->connection_index_, expired);
+  }
+}
+
 void MeshConnection::queue_command(int command, const std::string &data, int dest) {
   QueuedCommand item = {};
   item.data = data;
   item.command = command;
   item.dest = dest;
+  item.queued_at = esphome::millis();
+  this->expire_commands();
   this->command_queue.push_back(item);
 }
 
