@@ -62,7 +62,8 @@ void MeshConnection::connect_to(FoundDevice *found_device) {
 }
 
 void MeshConnection::set_address(uint64_t address) {
-  if (this->found_device) {
+  // BLEClientBase::parse_device() sets the same address again while connecting, keep the device then
+  if (this->found_device != nullptr && this->found_device->device.address_uint64() != address) {
     this->found_device->connected = false;
     this->found_device = nullptr;
   }
@@ -113,11 +114,11 @@ void MeshConnection::loop() {
     this->write_command(item.command, item.data, item.dest, false);
 
     if (!this->command_queue.empty()) {
-      ESP_LOGI(TAG, "still %d queued commands", this->command_queue.size());
+      ESP_LOGD(TAG, "still %d queued commands", this->command_queue.size());
     }
   } else if (!this->command_queue.empty()) {
     QueuedCommand item = this->command_queue.front();
-    ESP_LOGI(TAG, "%d queued commands (debounce timer: %d, next command %02X, for dest: %u)",
+    ESP_LOGV(TAG, "%d queued commands (debounce timer: %d, next command %02X, for dest: %u)",
              this->command_queue.size(),
              (int) (esphome::millis() - this->last_send_command - this->command_debounce_time), item.command,
              (int) item.dest);
@@ -487,7 +488,7 @@ void MeshConnection::handle_packet(std::string &packet) {
     }
 
     for (int i = 10; i < 20; i++) {
-      if (packet[i] == 0xFF) {
+      if (static_cast<unsigned char>(packet[i]) == 0xFF) {
         break;
       }
       ESP_LOGD(TAG, "Group report, dev [%u] %d", mesh_id, packet[i]);
@@ -536,7 +537,7 @@ void MeshConnection::handle_packet(std::string &packet) {
   device->B = B;
   device->last_online = esphome::millis();
 
-  ESP_LOGI(TAG, device->state_as_string().c_str());
+  ESP_LOGI(TAG, "%s", device->state_as_string().c_str());
   this->mesh_->publish_state(device);
 
   if (online_changed) {

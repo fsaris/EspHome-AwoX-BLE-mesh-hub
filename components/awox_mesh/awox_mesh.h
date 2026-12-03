@@ -31,10 +31,10 @@ using namespace esp32_ble_client;
 
 struct FoundDevice {
   int rssi{0};
-  uint32_t last_detected;
+  uint32_t last_detected{0};
   esp32_ble_tracker::ESPBTDevice device;
   bool connected = false;
-  int mesh_id;
+  int mesh_id{0};
 };
 
 class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component {
