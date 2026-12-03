@@ -4,7 +4,16 @@ A ESPhome component (https://esphome.io/components/external_components.html#git)
 
 You will need your mesh credentials, easiest way to find/get these is to use [this form](https://fsaris.github.io/EspHome-AwoX-BLE-mesh-hub/awoxh-mesh-credentials-tool/) to read them from your AwoX Cloud account.
 
-Coming from the older MQTT version of this hub? See [Migrating from the MQTT version](#migrating-from-the-mqtt-version): Home Assistant can write the new config for you, with the names and areas you already gave your devices.
+### Coming from the older MQTT version of this hub?
+See [Migrating from the MQTT version](#migrating-from-the-mqtt-version): Home Assistant can write the new config for you, with the names and areas you already gave your devices. Or adjust your current config to use the [mqtt-only](https://github.com/fsaris/EspHome-AwoX-BLE-mesh-hub/tree/mqtt-only) branch to stay on the MQTT only version.
+
+```yaml
+external_components:
+  - source:
+      type: git
+      url: https://github.com/fsaris/EspHome-AwoX-BLE-mesh-hub
+      ref: mqtt-only
+```
 
 ### Devices
 
@@ -12,7 +21,7 @@ Each mesh device you want in Home Assistant is listed under [`devices`](#devices
 
 The native API can only offer entities that are known when the firmware is compiled, so devices can not be added automatically like with MQTT discovery. To make this easy the hub still finds all mesh devices, and for each device that is not in your YAML it writes a ready to copy entry to the log:
 
-```
+```log
 [I][awox.mesh]: Mesh device 12345 is not configured. Add it to awox_mesh -> devices:
   - {mesh_id: 12345, name: "Device 12345", type: }  # product 0x32, mac A4:C1:38:8A:BA:11
 ```
