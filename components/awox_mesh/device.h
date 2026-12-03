@@ -23,17 +23,17 @@ class Device : public MeshDestination {
   std::vector<Group *> groups_{};
 
  public:
-  int mesh_id;
+  int mesh_id = 0;
 
-  int product_id;
+  int product_id = 0;
 
   float power = 0.0f;
   float voltage = 0.0f;
-  bool power_measurement_available = false;
 
   uint32_t last_online = 0;
 
   uint32_t device_info_requested = 0;
+
   int dest() override { return this->mesh_id; };
 
   const char *type() const override { return "device"; }
