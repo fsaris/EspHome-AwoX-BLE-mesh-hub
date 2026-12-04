@@ -44,6 +44,8 @@ void AwoxMesh::register_connection(MeshConnection *connection) {
   connection->mesh_name = this->mesh_name;
   connection->mesh_password = this->mesh_password;
   connection->mesh_ = this;
+  connection->set_command_max_age(this->command_max_age_);
+  connection->set_pairing_timeout(this->pairing_timeout_);
 
   connection->set_disconnect_callback([this]() {
     ESP_LOGI(TAG, "disconnected");

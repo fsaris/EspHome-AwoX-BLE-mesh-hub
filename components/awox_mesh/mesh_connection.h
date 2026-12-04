@@ -48,6 +48,7 @@ struct QueuedCommand {
   int command;
   std::string data;
   int dest;
+  uint32_t queued_at;
 };
 
 struct FoundDevice;
@@ -62,6 +63,16 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   uint32_t command_debounce_time = 180;
 
   std::deque<QueuedCommand> command_queue{};
+
+  // True once the session key of the current link exists
+  bool mesh_paired_ = false;
+  uint32_t unpaired_since_ = 0;
+
+  void expire_commands();
+
+  // A command that could not be sent within this time is dropped instead of delivered late
+  uint32_t command_max_age_{20000};
+  uint32_t pairing_timeout_{10000};
 
   std::function<void()> disconnect_callback;
 
@@ -104,6 +115,9 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   }
 
  public:
+  void set_command_max_age(uint32_t age) { this->command_max_age_ = age; }
+  void set_pairing_timeout(uint32_t timeout) { this->pairing_timeout_ = timeout; }
+
   void loop() override;
 
   bool gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
