@@ -124,13 +124,15 @@ void MeshConnection::loop() {
 
   // Many devices can go offline at once, one request answers for all of them
   // It is a command like the queued ones and keeps their pause
-  if (this->status_wanted_ && this->mesh_paired_ && this->connected() &&
-      esphome::millis() - this->status_requested_at_ >= STATUS_REQUEST_INTERVAL_MS &&
-      esphome::millis() - this->last_send_command > this->command_debounce_time) {
-    this->status_wanted_ = false;
-    this->status_requested_at_ = esphome::millis();
-    this->last_send_command = this->status_requested_at_;
-    this->request_status();
+  if (this->status_wanted_ && this->mesh_paired_ && this->connected()) {
+    const uint32_t now = esphome::millis();
+    if (now - this->status_requested_at_ >= STATUS_REQUEST_INTERVAL_MS &&
+        now - this->last_send_command > this->command_debounce_time) {
+      this->status_wanted_ = false;
+      this->status_requested_at_ = now;
+      this->last_send_command = now;
+      this->request_status();
+    }
   }
 
   // A link whose pairing never answers would hold the slot and never send anything
@@ -269,6 +271,8 @@ void MeshConnection::setup_connection() {
   // A new link has no session key yet, whatever the previous one had
   this->mesh_paired_ = false;
   this->unpaired_since_ = 0;
+  // Pairing requests the status anyway
+  this->status_wanted_ = false;
   this->notification_char = this->get_characteristic(esp32_ble_tracker::ESPBTUUID::from_raw(uuid_info_service),
                                                      esp32_ble_tracker::ESPBTUUID::from_raw(uuid_notification_char));
   this->command_char = this->get_characteristic(esp32_ble_tracker::ESPBTUUID::from_raw(uuid_info_service),
