@@ -112,8 +112,9 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   void add_mesh_id(int mesh_id);
   void remove_mesh_id(int mesh_id);
   void clear_linked_mesh_ids();
-  // Marks all linked devices offline, forgets the links and has the other connections asked for the status
-  void release_linked_mesh_ids();
+  // Marks the linked devices offline, forgets the links and has the other connections asked for the status.
+  // With keep_shared, devices that another connection also has linked are not marked offline.
+  void release_linked_mesh_ids(bool keep_shared = false);
 
   virtual void set_state(esp32_ble_tracker::ClientState st) override {
     esp32_ble_client::BLEClientBase::set_state(st);

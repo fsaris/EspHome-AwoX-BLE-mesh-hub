@@ -95,11 +95,14 @@ void MeshConnection::set_address(uint64_t address) {
   }
 }
 
-void MeshConnection::release_linked_mesh_ids() {
-  // Mark each linked mesh device as offline. Another connection having it linked is no proof that it is still there,
-  // it may only not have heard that it is gone.
+void MeshConnection::release_linked_mesh_ids(bool keep_shared) {
+  // Mark the linked devices offline. After a lost link, another connection having a device linked is no proof that it
+  // is still there, it may only not have heard that it is gone. With keep_shared the hub drops a working link itself,
+  // which says nothing about the devices, so those still linked elsewhere stay online.
   bool marked_offline = false;
   for (int mesh_id : this->linked_mesh_ids_) {
+    if (keep_shared && this->mesh_->linked_by_other_connection(mesh_id, this))
+      continue;
     Device *device = this->mesh_->get_device(mesh_id);
     if (device != nullptr) {
       device->online = false;

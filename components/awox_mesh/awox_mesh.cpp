@@ -230,12 +230,12 @@ void AwoxMesh::disconnect_connection_with_overlapping_mesh_ids(const int a, cons
   if (this->connections_[a]->get_linked_mesh_ids().size() > this->connections_[b]->get_linked_mesh_ids().size()) {
     ESP_LOGI(TAG, "Disconnect connection %u [%s] due to overlapping mesh_id's with other connection", b,
              this->connections_[b]->address_str());
-    this->connections_[b]->release_linked_mesh_ids();
+    this->connections_[b]->release_linked_mesh_ids(true);
     this->connections_[b]->disconnect();
   } else {
     ESP_LOGI(TAG, "Disconnect connection %u [%s] due to overlapping mesh_id's with other connection", a,
              this->connections_[a]->address_str());
-    this->connections_[a]->release_linked_mesh_ids();
+    this->connections_[a]->release_linked_mesh_ids(true);
     this->connections_[a]->disconnect();
   }
 }
