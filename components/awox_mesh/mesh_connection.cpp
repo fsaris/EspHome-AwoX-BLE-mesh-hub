@@ -61,6 +61,25 @@ void MeshConnection::connect_to(FoundDevice *found_device) {
   }
 }
 
+void MeshConnection::connect() {
+  esp32_ble_client::BLEClientBase::connect();
+
+  // A synchronous open error has no link to close and may produce no GATT event.
+  if (this->state() == esp32_ble_tracker::ClientState::IDLE && this->get_address() != 0) {
+    this->set_address(0);
+  }
+}
+
+void MeshConnection::on_disconnect_complete(esp_err_t reason) {
+  // BLEClientBase calls this only after releasing services and returning to IDLE,
+  // including CLOSE_EVT, its disconnect timeout, and a disabled BLE stack.
+  if (this->get_address() != 0) {
+    ESP_LOGD(TAG, "[%u] [%s] BLE cleanup complete, reason %d", this->connection_index_,
+             this->address_str_, reason);
+    this->set_address(0);
+  }
+}
+
 void MeshConnection::set_address(uint64_t address) {
   // BLEClientBase::parse_device() sets the same address again while connecting, keep the device then
   if (this->found_device != nullptr && this->found_device->device.address_uint64() != address) {
@@ -184,13 +203,21 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
     case ESP_GATTC_DISCONNECT_EVT: {
       ESP_LOGD(TAG, "[%u] [%s] ESP_GATTC_DISCONNECT_EVT, reason %d", this->connection_index_,
                this->address_str_, param->disconnect.reason);
-      if (param->disconnect.reason > 0) {
-        this->set_address(0);
-      }
+      // Keep the address until the base finishes the attempt/link. An early
+      // DISCONNECT can precede a failed OPEN; clearing it makes OPEN fail the
+      // base's address check and leaves the client CONNECTING, pausing scans.
       break;
     }
     case ESP_GATTC_SEARCH_CMPL_EVT:
     case ESP_GATTC_OPEN_EVT: {
+      // Failed OPEN has no live link and therefore no CLOSE/cleanup callback.
+      if (event == ESP_GATTC_OPEN_EVT && param->open.status != ESP_GATT_OK &&
+          param->open.status != ESP_GATT_ALREADY_OPEN &&
+          this->state() == esp32_ble_tracker::ClientState::IDLE) {
+        if (this->get_address() != 0)
+          this->set_address(0);
+        break;
+      }
       if (this->state() == esp32_ble_tracker::ClientState::ESTABLISHED) {
         ESP_LOGI(TAG, "Connected....");
         this->setup_connection();
@@ -255,7 +282,6 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
         ESP_LOGI(TAG, "[%u] [%s] response %s", this->get_conn_id(), this->address_str_,
                  string_as_hex_string(std::string((char *) param->read.value, param->read.value_len)).c_str());
         this->disconnect();
-        this->set_address(0);
       }
       break;
     }
@@ -283,21 +309,18 @@ void MeshConnection::setup_connection() {
   if (this->notification_char == nullptr) {
     ESP_LOGW(TAG, "[%u] [%s] No BLE Notification character found", this->get_conn_id(), this->address_str_);
     this->disconnect();
-    this->set_address(0);
     return;
   }
 
   if (this->command_char == nullptr) {
     ESP_LOGW(TAG, "[%u] [%s] No BLE Command character found", this->get_conn_id(), this->address_str_);
     this->disconnect();
-    this->set_address(0);
     return;
   }
 
   if (this->pair_char == nullptr) {
     ESP_LOGW(TAG, "[%u] [%s] No BLE Pair character found", this->get_conn_id(), this->address_str_);
     this->disconnect();
-    this->set_address(0);
     return;
   }
 
@@ -315,7 +338,6 @@ void MeshConnection::setup_connection() {
     ESP_LOGW(TAG, "[%u] [%s] esp_ble_gattc_read_char failed, error=%d", this->get_conn_id(), this->address_str_,
              status);
     this->disconnect();
-    this->set_address(0);
     return;
   }
 
@@ -326,7 +348,6 @@ void MeshConnection::setup_connection() {
     ESP_LOGW(TAG, "[%u] [%s] esp_ble_gattc_register_for_notify failed, status=%d", this->get_conn_id(),
              this->address_str_, status);
     this->disconnect();
-    this->set_address(0);
     return;
   }
 

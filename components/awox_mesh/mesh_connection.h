@@ -126,6 +126,7 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   void set_pairing_timeout(uint32_t timeout) { this->pairing_timeout_ = timeout; }
 
   void loop() override;
+  void connect() override;
 
   bool gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
                            esp_ble_gattc_cb_param_t *param) override;
@@ -176,6 +177,8 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
 
  protected:
   friend class AwoxMesh;
+
+  void on_disconnect_complete(esp_err_t reason) override;
 
   std::vector<int> linked_mesh_ids_;
 
