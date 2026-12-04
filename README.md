@@ -221,7 +221,8 @@ The hub creates an ESPHome [sub-device](https://esphome.io/components/esphome/#s
 ##### `online` _(binary sensor - OPTIONAL, devices only)_
 
 On while the mesh reports the device as reachable, for example off when it has no power. It is also off while the hub
-itself has no connection to the mesh, for example after a restart or when its Bluetooth connection drops.
+itself has no connection to the mesh, for example after a restart or when its Bluetooth connection drops. The mesh does
+not acknowledge its reports, so a lost one can leave the state wrong until the next change of the device.
 
 Takes all options of an [ESPHome binary sensor](https://esphome.io/components/binary_sensor/); use `online: {}` for the
 defaults.

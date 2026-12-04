@@ -118,10 +118,13 @@ void MeshConnection::loop() {
   esp32_ble_client::BLEClientBase::loop();
 
   // Many devices can go offline at once, one request answers for all of them
+  // It is a command like the queued ones and keeps their pause
   if (this->status_wanted_ && this->mesh_paired_ && this->connected() &&
-      esphome::millis() - this->status_requested_at_ >= STATUS_REQUEST_INTERVAL_MS) {
+      esphome::millis() - this->status_requested_at_ >= STATUS_REQUEST_INTERVAL_MS &&
+      esphome::millis() - this->last_send_command > this->command_debounce_time) {
     this->status_wanted_ = false;
     this->status_requested_at_ = esphome::millis();
+    this->last_send_command = this->status_requested_at_;
     this->request_status();
   }
 
