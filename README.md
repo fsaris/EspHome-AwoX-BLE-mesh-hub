@@ -224,6 +224,11 @@ On while the mesh reports the device as reachable, for example off when it has n
 itself has no connection to the mesh, for example after a restart or when its Bluetooth connection drops. The mesh does
 not acknowledge its reports, so a lost one can leave the state wrong until the next change of the device.
 
+> [!NOTE]
+> This takes the place of the availability of the [older MQTT version](#migrating-from-the-mqtt-version), where a light
+> or switch became unavailable in Home Assistant when its device could not be reached. Now the light or switch always
+> stays available, and this sensor shows whether the device can be reached.
+
 Takes all options of an [ESPHome binary sensor](https://esphome.io/components/binary_sensor/); use `online: {}` for the
 defaults.
 
@@ -595,6 +600,14 @@ mode: single
 </details>
 
 When you then add the hub to Home Assistant, the new entities normally get the same entity ids as the old ones (the name of the device), so automations and dashboards keep working. If an entity got `_2` at the end of its id, the old entity still existed. Remove the old device from the MQTT integration, and rename the entity id in Home Assistant.
+
+> [!NOTE]
+> In the old version a light or switch became unavailable in Home Assistant when its device could not be reached, for
+> example when it had no power. Now it always stays available, because ESPHome can not mark a single entity as
+> unavailable (see [this feature request](https://github.com/esphome/feature-requests/issues/1568)). To still see
+> whether a device can be reached, add an [`online`](#online-binary-sensor---optional-devices-only) sensor to its
+> entry; the config from step 1 does not add it. Automations that check for the `unavailable` state need to use this
+> sensor instead.
 
 
 ### General YAML / Setup remarks
