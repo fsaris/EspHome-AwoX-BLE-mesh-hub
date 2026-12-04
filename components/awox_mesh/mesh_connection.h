@@ -69,6 +69,10 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   std::string session_key;
   // True once the session key of the current link exists
   bool mesh_paired_ = false;
+  // Set to have the status of all devices requested, at most once per interval
+  bool status_wanted_ = false;
+  uint32_t status_requested_at_ = 0;
+  static constexpr uint32_t STATUS_REQUEST_INTERVAL_MS = 1000;
 
   std::string reverse_address;
 

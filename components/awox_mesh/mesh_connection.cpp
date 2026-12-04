@@ -70,6 +70,7 @@ void MeshConnection::set_address(uint64_t address) {
 
   if (address == 0) {
     this->mesh_paired_ = false;
+    this->status_wanted_ = false;
     this->disconnect_callback();
 
     this->release_linked_mesh_ids();
@@ -95,11 +96,12 @@ void MeshConnection::set_address(uint64_t address) {
 }
 
 void MeshConnection::release_linked_mesh_ids() {
-  // Mark each linked mesh device as offline, unless another connection reaches it
+  // Mark each linked mesh device as offline. Another connection having it linked is no proof that it is still there,
+  // it may only not have heard that it is gone.
   bool marked_offline = false;
   for (int mesh_id : this->linked_mesh_ids_) {
     Device *device = this->mesh_->get_device(mesh_id);
-    if (device != nullptr && !this->mesh_->linked_by_other_connection(mesh_id, this)) {
+    if (device != nullptr) {
       device->online = false;
       this->mesh_->on_availability_changed(device);
       marked_offline = true;
@@ -107,13 +109,21 @@ void MeshConnection::release_linked_mesh_ids() {
   }
   this->clear_linked_mesh_ids();
 
-  // Devices only report changes, so ask whether another connection reaches them as well
+  // A reply brings back the devices another connection reaches
   if (marked_offline)
     this->mesh_->request_status_from_other_connections(this);
 }
 
 void MeshConnection::loop() {
   esp32_ble_client::BLEClientBase::loop();
+
+  // Many devices can go offline at once, one request answers for all of them
+  if (this->status_wanted_ && this->mesh_paired_ && this->connected() &&
+      esphome::millis() - this->status_requested_at_ >= STATUS_REQUEST_INTERVAL_MS) {
+    this->status_wanted_ = false;
+    this->status_requested_at_ = esphome::millis();
+    this->request_status();
+  }
 
   if (this->connected() && !this->command_queue.empty() &&
       esphome::millis() - this->last_send_command > this->command_debounce_time) {

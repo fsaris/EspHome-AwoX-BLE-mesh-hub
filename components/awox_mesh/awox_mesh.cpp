@@ -477,7 +477,7 @@ bool AwoxMesh::linked_by_other_connection(int mesh_id, const MeshConnection *exc
 void AwoxMesh::request_status_from_other_connections(const MeshConnection *exclude) {
   for (auto *connection : this->connections_) {
     if (connection != exclude && connection->mesh_paired_)
-      connection->request_status();
+      connection->status_wanted_ = true;
   }
 }
 
