@@ -140,6 +140,9 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
     this->address_prefix = address_prefix;
   }
 
+  void set_command_max_age(uint32_t age) { this->command_max_age_ = age; }
+  void set_pairing_timeout(uint32_t timeout) { this->pairing_timeout_ = timeout; }
+
   void set_min_rssi(int min_rssi) { this->minimum_rssi = min_rssi; }
 
   void loop() override;
@@ -175,6 +178,8 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
  protected:
   const char *version_{"unknown"};
   std::vector<MeshConnection *> connections_{};
+  uint32_t command_max_age_{20000};
+  uint32_t pairing_timeout_{10000};
   std::vector<FoundDevice *> found_devices_{};
   std::vector<Device *> mesh_devices_{};
   std::vector<Group *> mesh_groups_{};
