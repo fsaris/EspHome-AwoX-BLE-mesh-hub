@@ -78,6 +78,10 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
 
   std::string random_key;
   std::string session_key;
+  // Set to have the status of all devices requested, at most once per interval
+  bool status_wanted_ = false;
+  uint32_t status_requested_at_ = 0;
+  static constexpr uint32_t STATUS_REQUEST_INTERVAL_MS = 1000;
 
   std::string reverse_address;
 
@@ -108,6 +112,9 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   void add_mesh_id(int mesh_id);
   void remove_mesh_id(int mesh_id);
   void clear_linked_mesh_ids();
+  // Marks the linked devices offline, forgets the links and has the other connections asked for the status.
+  // With keep_shared, devices that another connection also has linked are not marked offline.
+  void release_linked_mesh_ids(bool keep_shared = false);
 
   virtual void set_state(esp32_ble_tracker::ClientState st) override {
     esp32_ble_client::BLEClientBase::set_state(st);

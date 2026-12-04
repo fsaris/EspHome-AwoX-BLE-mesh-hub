@@ -109,6 +109,10 @@ bool AwoxMesh::parse_device(const esp32_ble_tracker::ESPBTDevice &device) {
 void AwoxMesh::setup() {
   Component::setup();
 
+  // A device without power since boot never reports, so it starts as offline
+  for (MeshEntity *entity : this->entities_)
+    entity->publish_online(false);
+
   this->set_interval("publish_connection", 5000, [this]() {
     this->publish_connected();
     this->publish_next_unconfigured();
@@ -226,12 +230,12 @@ void AwoxMesh::disconnect_connection_with_overlapping_mesh_ids(const int a, cons
   if (this->connections_[a]->get_linked_mesh_ids().size() > this->connections_[b]->get_linked_mesh_ids().size()) {
     ESP_LOGI(TAG, "Disconnect connection %u [%s] due to overlapping mesh_id's with other connection", b,
              this->connections_[b]->address_str());
-    this->connections_[b]->clear_linked_mesh_ids();
+    this->connections_[b]->release_linked_mesh_ids(true);
     this->connections_[b]->disconnect();
   } else {
     ESP_LOGI(TAG, "Disconnect connection %u [%s] due to overlapping mesh_id's with other connection", a,
              this->connections_[a]->address_str());
-    this->connections_[a]->clear_linked_mesh_ids();
+    this->connections_[a]->release_linked_mesh_ids(true);
     this->connections_[a]->disconnect();
   }
 }
@@ -463,8 +467,26 @@ void AwoxMesh::publish_connected() {
 #endif
 }
 
+bool AwoxMesh::linked_by_other_connection(int mesh_id, const MeshConnection *exclude) {
+  for (auto *connection : this->connections_) {
+    if (connection != exclude && connection->connected() && connection->mesh_paired_ &&
+        connection->mesh_id_linked(mesh_id))
+      return true;
+  }
+  return false;
+}
+
+void AwoxMesh::request_status_from_other_connections(const MeshConnection *exclude) {
+  for (auto *connection : this->connections_) {
+    if (connection != exclude && connection->mesh_paired_)
+      connection->status_wanted_ = true;
+  }
+}
+
 void AwoxMesh::on_availability_changed(Device *device) {
   ESP_LOGI(TAG, "Device %d is %s", device->mesh_id, device->online ? "online" : "offline");
+  if (device->entity != nullptr)
+    device->entity->publish_online(device->online);
 }
 
 void AwoxMesh::bind_entity(MeshDestination *destination) {

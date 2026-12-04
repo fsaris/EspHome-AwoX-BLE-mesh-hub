@@ -155,6 +155,10 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
 
   void on_availability_changed(Device *device);
 
+  // True when another paired connection also reaches the mesh id
+  bool linked_by_other_connection(int mesh_id, const MeshConnection *exclude);
+  void request_status_from_other_connections(const MeshConnection *exclude);
+
   void on_device_identified(Device *device);
 
   void publish_state(MeshDestination *mesh_destination);

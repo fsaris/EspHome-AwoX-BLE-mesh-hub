@@ -218,9 +218,36 @@ The mesh devices to make available in Home Assistant. Each entry becomes a devic
 The hub creates an ESPHome [sub-device](https://esphome.io/components/esphome/#sub-devices) with id `awox_mesh_<mesh_id>` for each entry, so do not use these ids yourself.
 
 
+##### `online` _(binary sensor - OPTIONAL, devices only)_
+
+On while the mesh reports the device as reachable, for example off when it has no power. It is also off while the hub
+itself has no connection to the mesh, for example after a restart or when its Bluetooth connection drops. The mesh does
+not acknowledge its reports, so a lost one can leave the state wrong until the next change of the device.
+
+> [!NOTE]
+> This takes the place of the availability of the [older MQTT version](#migrating-from-the-mqtt-version), where a light
+> or switch became unavailable in Home Assistant when its device could not be reached. Now the light or switch always
+> stays available, and this sensor shows whether the device can be reached.
+
+Takes all options of an [ESPHome binary sensor](https://esphome.io/components/binary_sensor/); use `online: {}` for the
+defaults.
+
+Devices that are reached through others can drop out for a few seconds. A `delayed_off` filter is recommended, unless you
+want to see every drop out, for example while debugging. With it the state is unknown after a restart until the device
+is reported, at most for that time.
+
+```yaml
+    - mesh_id: 12345
+      name: Kitchen spot
+      type: RGB
+      online:
+        filters:
+          - delayed_off: 30s
+```
+
 #### `groups` _(list - OPTIONAL)_
 
-The mesh groups to make available in Home Assistant. Same options as [`devices`](#devices-list-optional), with `group_id` (0 to 255) instead of `mesh_id`. Group 0 contains all lights of the mesh. The default `icon` of a group is `mdi:lightbulb-group`.
+The mesh groups to make available in Home Assistant. Same options as [`devices`](#devices-list-optional) except `online`, with `group_id` (0 to 255) instead of `mesh_id`. Group 0 contains all lights of the mesh. The default `icon` of a group is `mdi:lightbulb-group`.
 
 ###### _Example:_
 ```yaml
@@ -573,6 +600,14 @@ mode: single
 </details>
 
 When you then add the hub to Home Assistant, the new entities normally get the same entity ids as the old ones (the name of the device), so automations and dashboards keep working. If an entity got `_2` at the end of its id, the old entity still existed. Remove the old device from the MQTT integration, and rename the entity id in Home Assistant.
+
+> [!NOTE]
+> In the old version a light or switch became unavailable in Home Assistant when its device could not be reached, for
+> example when it had no power. Now it always stays available, because ESPHome can not mark a single entity as
+> unavailable (see [this feature request](https://github.com/esphome/feature-requests/issues/1568)). To still see
+> whether a device can be reached, add an [`online`](#online-binary-sensor---optional-devices-only) sensor to its
+> entry; the config from step 1 does not add it. Automations that check for the `unavailable` state need to use this
+> sensor instead.
 
 
 ### General YAML / Setup remarks

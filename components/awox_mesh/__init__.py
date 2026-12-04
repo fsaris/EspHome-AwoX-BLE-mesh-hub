@@ -3,6 +3,7 @@ import subprocess
 
 import esphome.codegen as cg
 from esphome.components import (
+    binary_sensor,
     esp32_ble_client,
     esp32_ble_tracker,
     light,
@@ -29,6 +30,7 @@ from esphome.const import (
     CONF_RESTORE_STATE,
     CONF_TYPE,
     CONF_VOLTAGE,
+    DEVICE_CLASS_CONNECTIVITY,
     DEVICE_CLASS_POWER,
     DEVICE_CLASS_VOLTAGE,
     ENTITY_CATEGORY_DIAGNOSTIC,
@@ -50,14 +52,6 @@ MIGRATION_URL = (
     "https://github.com/fsaris/EspHome-AwoX-BLE-mesh-hub#migrating-from-device_info"
 )
 
-AUTO_LOAD = [
-    "esp32_ble_client",
-    "esp32_ble_tracker",
-    "light",
-    "switch",
-    "sensor",
-    "text_sensor",
-]
 DEPENDENCIES = ["esp32"]
 
 awox_ns = cg.esphome_ns.namespace("awox_mesh")
@@ -86,6 +80,7 @@ CONF_ALLOWED_MESH_IDS = "allowed_mesh_ids"
 CONF_ALLOWED_ADDRESSES = "allowed_mac_addresses"
 CONF_GROUPS = "groups"
 CONF_MESH_ID = "mesh_id"
+CONF_ONLINE = "online"
 CONF_GROUP_ID = "group_id"
 CONF_DEVICE_NAME = "device_name"
 CONF_ACTIVE_CONNECTIONS = "active_connections"
@@ -95,6 +90,23 @@ CONF_LAST_UNCONFIGURED_DEVICE = "last_unconfigured_device"
 MAX_CONNECTIONS = 3
 # Group commands are sent to the group id with the high bit set
 GROUP_DEST_OFFSET = 0x8000
+
+
+def AUTO_LOAD(config: ConfigType | None) -> list[str]:
+    loads = [
+        "esp32_ble_client",
+        "esp32_ble_tracker",
+        "light",
+        "switch",
+        "sensor",
+        "text_sensor",
+    ]
+    # binary_sensor only for the optional online sensor, it costs flash otherwise
+    devices = (config or {}).get(CONF_DEVICES) or []
+    if not config or any(isinstance(d, dict) and CONF_ONLINE in d for d in devices):
+        loads.append("binary_sensor")
+    return loads
+
 
 DEVICE_TYPES = {
     "RGB": 0x01,
@@ -110,6 +122,13 @@ def validate_connections(config: ConfigType) -> ConfigType:
         CONNECTION_SCHEMA({}) for _ in range(config[CONF_MAX_CONNECTIONS])
     ]
     return conf
+
+
+# Optional per device: on while the mesh reports the device as reachable
+_ONLINE_SCHEMA = binary_sensor.binary_sensor_schema(
+    device_class=DEVICE_CLASS_CONNECTIVITY,
+    entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+)
 
 
 # Accepted by the light or switch schema, but without effect here
@@ -165,11 +184,15 @@ _ENTITY_SCHEMAS = {
 }
 
 # Sensors of a device entry, with their default name
-_DEVICE_SENSORS = {CONF_POWER: "Power", CONF_VOLTAGE: "Voltage"}
+_DEVICE_SENSORS = {CONF_POWER: "Power", CONF_VOLTAGE: "Voltage", CONF_ONLINE: "Online"}
 
 
 def _mesh_entity_schema(
-    id_key: str, id_validator, device_id_prefix: str, default_icon: str | None = None
+    id_key: str,
+    id_validator,
+    device_id_prefix: str,
+    default_icon: str | None = None,
+    extra_options: dict | None = None,
 ):
     """One sub-device with one light or switch entity, named after the sub-device."""
     extra = {
@@ -179,6 +202,7 @@ def _mesh_entity_schema(
         ),
         cv.Required(CONF_DEVICE_ID): cv.declare_id(Device),
         cv.Optional(CONF_AREA_ID): cv.use_id(Area),
+        **(extra_options or {}),
     }
     typed = cv.typed_schema(
         {key: schema.extend(extra) for key, schema in _ENTITY_SCHEMAS.items()},
@@ -211,7 +235,10 @@ def _mesh_entity_schema(
 
 
 DEVICE_SCHEMA = _mesh_entity_schema(
-    CONF_MESH_ID, cv.int_range(min=1, max=GROUP_DEST_OFFSET - 1), "awox_mesh_"
+    CONF_MESH_ID,
+    cv.int_range(min=1, max=GROUP_DEST_OFFSET - 1),
+    "awox_mesh_",
+    extra_options={cv.Optional(CONF_ONLINE): _ONLINE_SCHEMA},
 )
 GROUP_SCHEMA = _mesh_entity_schema(
     CONF_GROUP_ID,
@@ -353,6 +380,9 @@ async def _register_entity(var: cg.MockObj, dest: int, entry: ConfigType) -> Non
         await sensors(CONF_VOLTAGE, entity.set_voltage_sensor)
     else:
         entity = await light.new_light(entry, var, dest, DEVICE_TYPES[entry[CONF_TYPE]])
+    if (online_config := entry.get(CONF_ONLINE)) is not None:
+        online = await binary_sensor.new_binary_sensor(online_config)
+        cg.add(entity.set_online_sensor(online))
     cg.add(var.register_entity(entity))
 
 
