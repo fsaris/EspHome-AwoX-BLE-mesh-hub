@@ -379,6 +379,10 @@ async def _register_entity(var: cg.MockObj, dest: int, entry: ConfigType) -> Non
         await sensors(CONF_POWER, entity.set_power_sensor)
         await sensors(CONF_VOLTAGE, entity.set_voltage_sensor)
     else:
+        if entry[CONF_TYPE] == "RGB":
+            # The mesh effects are added in setup_state() instead of through `effects:`;
+            # since ESPHome 2026.12 add_effects() only exists with this define (esphome#23230)
+            cg.add_define("USE_LIGHT_EFFECTS")
         entity = await light.new_light(entry, var, dest, DEVICE_TYPES[entry[CONF_TYPE]])
     if (online_config := entry.get(CONF_ONLINE)) is not None:
         online = await binary_sensor.new_binary_sensor(online_config)
