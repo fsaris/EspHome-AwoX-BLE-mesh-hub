@@ -528,9 +528,6 @@ void MeshConnection::handle_packet(std::string &packet) {
     this->add_mesh_id(mesh_id);
   } else {
     this->remove_mesh_id(mesh_id);
-    // Offline only for this connection, another one still reaches the device
-    if (this->mesh_->linked_by_other_connection(mesh_id, this))
-      return;
   }
 
   bool online_changed = false;
@@ -560,6 +557,11 @@ void MeshConnection::handle_packet(std::string &packet) {
   if (online_changed) {
     this->mesh_->on_availability_changed(device);
   }
+
+  // Another connection may still reach the device, or only has not heard that it is gone: ask instead of guessing.
+  // A reply brings it back, without one it stays offline.
+  if (!online && this->mesh_->linked_by_other_connection(mesh_id, this))
+    this->mesh_->request_status_from_other_connections(this);
 }
 
 int MeshConnection::mesh_id() {

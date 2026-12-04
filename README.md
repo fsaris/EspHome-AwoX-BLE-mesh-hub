@@ -224,7 +224,11 @@ On while the mesh reports the device as reachable, for example off when it has n
 itself has no connection to the mesh, for example after a restart or when its Bluetooth connection drops.
 
 Takes all options of an [ESPHome binary sensor](https://esphome.io/components/binary_sensor/); use `online: {}` for the
-defaults. A `delayed_off` filter hides short drop outs; with it the state is unknown after a restart until the device is reported, at most for that time.
+defaults.
+
+Devices that are reached through others can drop out for a few seconds. A `delayed_off` filter is recommended, unless you
+want to see every drop out, for example while debugging. With it the state is unknown after a restart until the device
+is reported, at most for that time.
 
 ```yaml
     - mesh_id: 12345
