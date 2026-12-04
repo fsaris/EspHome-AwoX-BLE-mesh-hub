@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.config }} (ESPHome ${{ matrix.esphome }})
+    name: ${{ matrix.config }} (ESPHome ${{ matrix.esphome }}${{ matrix.pch == '0' && ', no PCH' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -20,6 +20,16 @@ jobs:
         config: [test-api, test-mqtt]
         # Oldest version the component supports (cv.require_esphome_version) and the newest release
         esphome: ["2026.10.1", latest]
+        pch: ["1"]
+        include:
+          # Windows builds with GCC older than 14.4 turn the precompiled header off, so every
+          # source file must include what it needs. Build that way too to catch missing includes.
+          - config: test-api
+            esphome: latest
+            pch: "0"
+          - config: test-mqtt
+            esphome: latest
+            pch: "0"
     steps:
       - uses: actions/checkout@v4
 
@@ -47,4 +57,9 @@ jobs:
         run: esphome config tests/${{ matrix.config }}.yaml
 
       - name: Compile
-        run: esphome compile tests/${{ matrix.config }}.yaml
+        run: |
+          # Leave the variable unset for the normal jobs: "1" would force the precompiled header on
+          if [ "${{ matrix.pch }}" = "0" ]; then
+            export ESPHOME_PCH_ENABLE=0
+          fi
+          esphome compile tests/${{ matrix.config }}.yaml
