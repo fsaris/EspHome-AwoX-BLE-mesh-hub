@@ -69,16 +69,10 @@ void MeshConnection::set_address(uint64_t address) {
   }
 
   if (address == 0) {
+    this->mesh_paired_ = false;
     this->disconnect_callback();
 
-    // Mark each linked mesh device as offline
-    for (int mesh_id : this->linked_mesh_ids_) {
-      Device *device = this->mesh_->get_device(mesh_id);
-      if (device != nullptr) {
-        device->online = false;
-        this->mesh_->on_availability_changed(device);
-      }
-    }
+    this->release_linked_mesh_ids();
   }
 
   this->clear_linked_mesh_ids();
@@ -98,6 +92,24 @@ void MeshConnection::set_address(uint64_t address) {
 
     this->reverse_address = std::string((char *) buf, 6);
   }
+}
+
+void MeshConnection::release_linked_mesh_ids() {
+  // Mark each linked mesh device as offline, unless another connection reaches it
+  bool marked_offline = false;
+  for (int mesh_id : this->linked_mesh_ids_) {
+    Device *device = this->mesh_->get_device(mesh_id);
+    if (device != nullptr && !this->mesh_->linked_by_other_connection(mesh_id, this)) {
+      device->online = false;
+      this->mesh_->on_availability_changed(device);
+      marked_offline = true;
+    }
+  }
+  this->clear_linked_mesh_ids();
+
+  // Devices only report changes, so ask whether another connection reaches them as well
+  if (marked_offline)
+    this->mesh_->request_status_from_other_connections(this);
 }
 
 void MeshConnection::loop() {
@@ -189,6 +201,7 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
         if (param->read.value_len >= 9 && param->read.value[0] == 0xd) {
           ESP_LOGI(TAG, "Response OK, let's go");
           this->generate_session_key(this->random_key, std::string((char *) param->read.value + 1, 8));
+          this->mesh_paired_ = true;
 
           ESP_LOGD(TAG, "[%u] [%s] session key generated", this->get_conn_id(), this->address_str_);
 
@@ -218,6 +231,7 @@ bool MeshConnection::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if
 }
 
 void MeshConnection::setup_connection() {
+  this->mesh_paired_ = false;
   this->notification_char = this->get_characteristic(esp32_ble_tracker::ESPBTUUID::from_raw(uuid_info_service),
                                                      esp32_ble_tracker::ESPBTUUID::from_raw(uuid_notification_char));
   this->command_char = this->get_characteristic(esp32_ble_tracker::ESPBTUUID::from_raw(uuid_info_service),
@@ -514,6 +528,9 @@ void MeshConnection::handle_packet(std::string &packet) {
     this->add_mesh_id(mesh_id);
   } else {
     this->remove_mesh_id(mesh_id);
+    // Offline only for this connection, another one still reaches the device
+    if (this->mesh_->linked_by_other_connection(mesh_id, this))
+      return;
   }
 
   bool online_changed = false;
