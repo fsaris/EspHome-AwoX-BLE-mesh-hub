@@ -52,15 +52,6 @@ MIGRATION_URL = (
     "https://github.com/fsaris/EspHome-AwoX-BLE-mesh-hub#migrating-from-device_info"
 )
 
-AUTO_LOAD = [
-    "binary_sensor",
-    "esp32_ble_client",
-    "esp32_ble_tracker",
-    "light",
-    "switch",
-    "sensor",
-    "text_sensor",
-]
 DEPENDENCIES = ["esp32"]
 
 awox_ns = cg.esphome_ns.namespace("awox_mesh")
@@ -99,6 +90,23 @@ CONF_LAST_UNCONFIGURED_DEVICE = "last_unconfigured_device"
 MAX_CONNECTIONS = 3
 # Group commands are sent to the group id with the high bit set
 GROUP_DEST_OFFSET = 0x8000
+
+
+def AUTO_LOAD(config: ConfigType | None) -> list[str]:
+    loads = [
+        "esp32_ble_client",
+        "esp32_ble_tracker",
+        "light",
+        "switch",
+        "sensor",
+        "text_sensor",
+    ]
+    # binary_sensor only for the optional online sensor, it costs flash otherwise
+    devices = (config or {}).get(CONF_DEVICES) or []
+    if not config or any(isinstance(d, dict) and CONF_ONLINE in d for d in devices):
+        loads.append("binary_sensor")
+    return loads
+
 
 DEVICE_TYPES = {
     "RGB": 0x01,
