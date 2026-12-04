@@ -4,6 +4,7 @@
 #include <cstring>
 #include <bitset>
 #include <deque>
+#include <sdkconfig.h>
 #include "esphome/core/component.h"
 #include "esphome/core/defines.h"
 #include "esphome/core/log.h"
@@ -68,6 +69,10 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   bool mesh_paired_ = false;
   uint32_t unpaired_since_ = 0;
 
+  // Bluedroid ends a connect with OPEN_EVT, at the latest after esp32_ble's connection_timeout
+  static constexpr uint32_t CONNECTING_TIMEOUT_MS = (CONFIG_BT_BLE_ESTAB_LINK_CONN_TOUT + 10) * 1000;
+  uint32_t connecting_since_ = 0;
+
   void expire_commands();
 
   // A command that could not be sent within this time is dropped instead of delivered late
@@ -117,6 +122,8 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   void release_linked_mesh_ids(bool keep_shared = false);
 
   virtual void set_state(esp32_ble_tracker::ClientState st) override {
+    if (st == esp32_ble_tracker::ClientState::CONNECTING)
+      this->connecting_since_ = esphome::millis();
     esp32_ble_client::BLEClientBase::set_state(st);
     ESP_LOGI("awox.connection", "[%d] set_state %s", this->connection_index_, esp32_ble_tracker::client_state_to_string(st));
   }
@@ -126,6 +133,7 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
   void set_pairing_timeout(uint32_t timeout) { this->pairing_timeout_ = timeout; }
 
   void loop() override;
+  void connect() override;
 
   bool gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
                            esp_ble_gattc_cb_param_t *param) override;
@@ -176,6 +184,8 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
 
  protected:
   friend class AwoxMesh;
+
+  void on_disconnect_complete(esp_err_t reason) override;
 
   std::vector<int> linked_mesh_ids_;
 
