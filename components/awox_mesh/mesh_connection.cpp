@@ -133,15 +133,6 @@ void MeshConnection::release_linked_mesh_ids(bool keep_shared) {
 void MeshConnection::loop() {
   esp32_ble_client::BLEClientBase::loop();
 
-  // A connect whose OPEN_EVT never arrives would keep the slot and stop the BLE scan for good
-  if (this->state() == esp32_ble_tracker::ClientState::CONNECTING &&
-      esphome::millis() - this->connecting_since_ > CONNECTING_TIMEOUT_MS) {
-    ESP_LOGW(TAG, "[%u] [%s] No answer to connect, giving up", this->connection_index_, this->address_str_);
-    this->set_idle_();
-    this->set_address(0);
-    return;
-  }
-
   this->expire_commands();
 
   // Many devices can go offline at once, one request answers for all of them
