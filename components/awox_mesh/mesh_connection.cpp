@@ -61,14 +61,6 @@ void MeshConnection::connect_to(FoundDevice *found_device) {
   }
 }
 
-void MeshConnection::connect() {
-  esp32_ble_client::BLEClientBase::connect();
-
-  // The connect failed right away, no event will follow
-  if (this->state() == esp32_ble_tracker::ClientState::IDLE || this->state() == esp32_ble_tracker::ClientState::INIT)
-    this->set_address(0);
-}
-
 void MeshConnection::on_disconnect_complete(esp_err_t reason) {
   ESP_LOGD(TAG, "[%u] [%s] Disconnected, reason %d", this->connection_index_, this->address_str_, reason);
   this->set_address(0);
