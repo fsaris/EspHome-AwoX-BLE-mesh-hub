@@ -177,6 +177,8 @@ class MeshConnection : public esp32_ble_client::BLEClientBase {
  protected:
   friend class AwoxMesh;
 
+  void on_disconnect_complete(esp_err_t reason) override;
+
   std::vector<int> linked_mesh_ids_;
 
   std::string mesh_name = "";
