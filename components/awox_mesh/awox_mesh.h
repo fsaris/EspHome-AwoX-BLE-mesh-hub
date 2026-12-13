@@ -45,6 +45,11 @@ class AwoxMesh : public esp32_ble_tracker::ESPBTDeviceListener, public Component
 
   bool has_active_connection = false;
 
+  // A device that just came online (got power again) can report before it has its power-on state.
+  // The status is asked again a moment after the last device came online, one request for all of them.
+  bool status_check_pending_ = false;
+  uint32_t status_check_since_ = 0;
+
   uint32_t last_connection_attempt = 0;
 
   uint32_t last_found_device_cleanup = 0;
