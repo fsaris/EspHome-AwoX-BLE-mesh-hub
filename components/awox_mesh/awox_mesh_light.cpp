@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 #include <iterator>
+#include <memory>
 
 #include "awox_mesh_light.h"
 #include "awox_mesh.h"
@@ -106,13 +107,17 @@ void AwoxMeshLight::setup_state(light::LightState *state) {
   }
 }
 
+std::unique_ptr<light::LightTransformer> AwoxMeshLight::create_default_transition() {
+  return std::make_unique<AwoxMeshInstantTransition>();
+}
+
 void AwoxMeshLight::write_state(light::LightState *state) {
   MeshDestination *destination = this->destination_;
   if (!this->synced_ || destination == nullptr) {
     ESP_LOGD(TAG, "[%d] State not reported by the mesh yet, not sending", this->dest_);
     return;
   }
-  // Each step of a transition would be a mesh command, only send where it ends
+  // Each step of a flash would be a mesh command, only send where it ends
   if (state->is_transformer_active())
     return;
 

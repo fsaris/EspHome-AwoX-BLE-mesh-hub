@@ -2,12 +2,15 @@
 
 #include "esphome/core/defines.h"
 
+#include <memory>
+
 #ifdef USE_ESP32
 #ifdef USE_LIGHT
 
 #include "esphome/components/light/light_effect.h"
 #include "esphome/components/light/light_output.h"
 #include "esphome/components/light/light_state.h"
+#include "esphome/components/light/light_transformer.h"
 
 #include "mesh_destination.h"
 #include "mesh_entity.h"
@@ -28,12 +31,21 @@ class AwoxMeshEffect : public light::LightEffect {
   void apply() override {}
 };
 
+/// Transition that reaches its target at once: the bulbs fade themselves, and the mesh would only get the
+/// end values after the transition anyway, so a transition asked for by Home Assistant would only delay it.
+class AwoxMeshInstantTransition : public light::LightTransformer {
+ public:
+  bool is_finished() override { return true; }
+  optional<light::LightColorValues> apply() override { return this->get_target_values(); }
+};
+
 class AwoxMeshLight : public light::LightOutput, public MeshEntity {
  public:
   AwoxMeshLight(AwoxMesh *mesh, int dest, int device_type) : MeshEntity(mesh, dest), device_type_(device_type) {}
 
   light::LightTraits get_traits() override;
   void setup_state(light::LightState *state) override;
+  std::unique_ptr<light::LightTransformer> create_default_transition() override;
   void write_state(light::LightState *state) override;
 
   void publish_mesh_state() override;
