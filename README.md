@@ -650,6 +650,62 @@ Remarks:
 - Without a cable the log shows `Connecting failed; reconnecting` every 15 seconds. This is normal and does not mean the pins are wrong.
 - Other boards with a W5500 use the same [`ethernet:`](https://esphome.io/components/ethernet/) component, with their own board, variant and pins.
 
+#### Sonoff MINI R4 Extreme as hub with a physical wall switch
+
+The hub also runs on a Sonoff MINI R4 Extreme (ESP32), a small module that fits behind a wall switch. The wall switch
+connected to its switch input can then control a mesh light or group directly, without a round trip through Home Assistant.
+
+Give the group (or device) an `id`, and toggle it from a [`gpio` binary sensor](https://esphome.io/components/binary_sensor/gpio/)
+on the switch input (GPIO27):
+
+```yaml
+esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+
+esphome:
+  name: awox-wall-switch
+  friendly_name: AwoX wall switch
+  areas:
+    - id: office
+      name: Office
+
+awox_mesh:
+  mesh_name: !secret mesh_name
+  mesh_password: !secret mesh_password
+  groups:
+    - group_id: 5
+      name: Office ceiling
+      type: RGB
+      area_id: office
+      id: office_ceiling   # used by the wall switch below
+
+binary_sensor:
+  - platform: gpio
+    name: Wall switch
+    pin:
+      number: GPIO27
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    filters:
+      - delayed_off: 50ms   # debounce
+    # on_state (not on_press): a normal on/off wall switch toggles the light on every flip,
+    # whatever position it is in
+    on_state:
+      - light.toggle: office_ceiling
+```
+
+Remarks:
+
+- `on_state` runs on every change of the switch, so a normal (latching) wall switch toggles the light each time it is flipped.
+  For a push button (momentary switch) use `on_press` instead, otherwise one press toggles the light twice.
+- Any light action works here, for example `light.turn_on` with a `brightness`, or a single device instead of a group.
+- The AwoX lights need power all the time. If they are wired through the relay output of the Sonoff, configure the relay as a
+  `switch` with `restore_mode: ALWAYS_ON`. Lights that are wired directly to mains do not need the relay.
+
 #### MQTT instead of the native API
 
 The lights and switches are normal ESPHome entities, so they also work with the [`mqtt:`](https://esphome.io/components/mqtt/) component. Replace `api:` with `mqtt:` in your YAML:
