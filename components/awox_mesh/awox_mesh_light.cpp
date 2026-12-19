@@ -100,7 +100,9 @@ void AwoxMeshLight::setup_state(light::LightState *state) {
   this->state_ = state;
   if (this->has_color_()) {
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    #ifdef USE_LIGHT_EFFECTS
     state->add_effects(this->effects_, std::size(this->effects_));
+    #endif
 #else
     state->add_effects({this->effects_[0], this->effects_[1]});
 #endif
