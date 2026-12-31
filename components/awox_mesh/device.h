@@ -33,6 +33,7 @@ class Device : public MeshDestination {
   uint32_t last_online = 0;
 
   uint32_t device_info_requested = 0;
+  bool group_info_received = false;
 
   int dest() override { return this->mesh_id; };
 

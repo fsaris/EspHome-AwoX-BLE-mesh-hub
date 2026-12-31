@@ -197,7 +197,7 @@ void AwoxMesh::loop() {
   }
 
   for (auto *device : this->mesh_devices_) {
-    if (!device->identified && device->device_info_requested > 0 &&
+    if ((!device->identified || !device->group_info_received) && device->device_info_requested > 0 &&
         esphome::millis() - device->device_info_requested > this->device_info_request_interval_ms) {
       ESP_LOGD(TAG, "Request info again for %u", device->mesh_id);
       this->request_device_info(device);
