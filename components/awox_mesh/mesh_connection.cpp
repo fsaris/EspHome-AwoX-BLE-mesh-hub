@@ -545,6 +545,7 @@ void MeshConnection::handle_packet(std::string &packet) {
       ESP_LOGD(TAG, "Group report, dev [%u] ignored. MeshID not part of allowed_mesh_ids", mesh_id);
       return;
     }
+    device->group_info_received = true;
 
     for (int i = 10; i < 20; i++) {
       if (static_cast<unsigned char>(packet[i]) == 0xFF) {
